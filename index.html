@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Song Roulette karaoke contest</title>
+<meta name="claude:search" content="A karaoke party contest app: add singers, spin a roulette that gives each one a random song from 200 popular Greek songs, never repeated in the contest (or picked from the list) and tagged by genre (folk, rebetiko, laiko, entechno, rock, pop, Eurovision), then rate each performance from 1 to 10. Play several rounds scored by total or best score, then crown a winner and hand out a prize. Red stage-curtain look with gold accents, a song library and contest history.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Commissioner:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#130709);--panel:light-dark(#f8f0f2,#200e12);--line:light-dark(#ecdade,#3b1d24);--ink:light-dark(#1c0a0f,#fbeff1);--mute:light-dark(#6c5057,#c9a9b0);--red:#c8102e;--red2:#7d0a1d;--gold:#ffc21a;--goldink:#2a1a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Commissioner,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header.bar{background:#1a0509;color:#fff}
+header.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding-block:8px}
+.logo{font:400 22px/1 Bungee,Commissioner,sans-serif;color:var(--gold);margin-inline-end:auto}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:#f3d9de;text-decoration:none;padding:0 16px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center;font-weight:600}
+nav a[aria-current=page]{background:var(--gold);color:var(--goldink)}
+.band{color:#fff;padding:32px 0 40px;background:radial-gradient(ellipse 60% 90% at 50% -20%,rgba(255,226,150,.42),transparent 70%),repeating-linear-gradient(90deg,rgba(0,0,0,.16) 0 16px,transparent 16px 44px),var(--red)}
+.band.slim{padding:24px 0 28px}
+.big{font:800 clamp(34px,6vw,52px)/1.05 Commissioner,sans-serif;overflow-wrap:anywhere}
+.kicker{margin:0 0 6px;color:#ffe9b0;font-weight:600}
+.stagegrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:760px){.stagegrid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);color:var(--ink);border-radius:18px;padding:20px;box-shadow:0 18px 40px rgba(40,0,8,.35)}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;font:600 16px Commissioner,sans-serif;cursor:pointer;background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.gold{background:var(--gold);color:var(--goldink)}
+.light{background:#fff;color:var(--red2)}
+.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
+.sm{min-height:40px;padding:0 12px;font-size:15px}
+.xl{min-height:60px;padding:0 30px;font-size:20px;border-radius:16px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input,select,textarea{font:16px Commissioner,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:120px;resize:vertical}
+label{display:block;font-weight:600;margin:14px 0 6px}
+.inline{display:flex;gap:8px}.inline input{flex:1}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.seg label{margin:0;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Commissioner,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg [aria-pressed=true],.seg label:has(input:checked){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg input{width:auto;min-height:0;margin:0;accent-color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:10px 0 0}
+.chips li{display:inline-flex;align-items:center;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding-inline-start:14px;font-weight:600}
+.band .chips li{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.3)}
+.chips button{width:40px;height:40px;border:0;background:none;color:inherit;font-size:20px;cursor:pointer;border-radius:999px}
+.muted{color:var(--mute)}
+.note{font-size:14px;opacity:.85}
+.scores{display:flex;flex-wrap:wrap;gap:6px}
+.sc{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:800 16px Commissioner,sans-serif;cursor:pointer}
+.sc.on{background:var(--gold);border-color:var(--gold);color:var(--goldink)}
+.band .sc{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.4);color:#fff}
+.band .sc.on{background:var(--gold);border-color:var(--gold);color:var(--goldink)}
+.song-big{font:800 clamp(22px,3.4vw,30px)/1.15 Commissioner,sans-serif;margin:10px 0 2px;color:var(--gold)}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-block:22px 6px}
+.head h2{font-size:26px;margin-inline-end:auto}
+.tag{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600}
+.cols{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:32px;padding-bottom:48px}
+@media(max-width:880px){.cols{grid-template-columns:minmax(0,1fr)}}
+section h3{font-size:20px;margin:18px 0 10px}
+.perfs{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.perf{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 14px;padding:16px;border:1.5px solid var(--line);border-radius:16px;background:var(--bg)}
+.perf.now{border-color:var(--red);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent)}
+.perf.done{background:var(--panel)}
+.perf>*:not(.ord){grid-column:2}
+.ord{grid-row:span 3;font:400 24px/1 Bungee,sans-serif;color:var(--red)}
+.perf .song{font-weight:800;font-size:18px;display:block}
+.perf b{font-size:15px;color:var(--mute);font-weight:600}
+.perf small{color:var(--mute)}
+.perf .acts{margin:8px 0}
+.stand{list-style:none;padding:0;margin:12px 0 0}
+.row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.pos{font:400 20px/1 Bungee,sans-serif;color:var(--mute)}
+.row.lead .pos{color:var(--red)}
+.pts{font:400 26px/1 Bungee,sans-serif}
+.bar{height:10px;background:var(--panel);border-radius:5px;overflow:hidden;margin:6px 0 4px}
+.bar i{display:block;height:100%;background:var(--red);border-radius:5px}
+.row.lead .bar i{background:var(--gold)}
+.row small{color:var(--mute);font-size:13px}
+.wheel{width:min(100%,300px);aspect-ratio:1;display:block;margin:0 auto;filter:drop-shadow(0 16px 30px rgba(40,0,8,.45))}
+.wheel g{transform-origin:150px 150px}
+.wheel.go g{animation:spin .9s cubic-bezier(.2,.7,.3,1)}
+@keyframes spin{to{transform:rotate(900deg)}}
+.trophy{width:min(100%,240px);display:block;margin:0 auto}
+.win{text-align:center}
+.win .card{max-width:420px;margin:18px auto 0;text-align:start}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600}
+.songs{list-style:none;padding:0;margin:0}
+.songs li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.songs li span{display:block;color:var(--mute);font-size:14px}
+.lang{font-size:13px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--line)}
+.x{width:44px;height:44px;border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;border-radius:10px}
+.x:hover{background:var(--panel);color:var(--red)}
+.tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;padding-block:20px 8px}
+.hist{list-style:none;padding:0;margin:20px 0 48px;display:grid;gap:14px}
+.hist li{border:1.5px solid var(--line);border-radius:16px;padding:16px}
+.hist h3{margin:0 0 4px}
+.hist-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.danger{color:var(--red);border-color:currentColor}
+.band .danger{color:#fff}
+details summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+dialog{border:0;border-radius:18px;padding:22px;max-width:min(92vw,420px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(20,0,5,.6)}
+dialog p{margin:0 0 18px;font-size:17px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:9}
+#pick{width:min(94vw,640px);max-width:none}
+.pk-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pk-head h3{margin:0;font-size:20px}
+#pk-list{max-height:min(60vh,520px);overflow:auto}
+.empty{padding:30px;border:2px dashed var(--line);border-radius:16px;text-align:center;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.wheel.go g{animation:none}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <span class="logo">Song Roulette</span>
+  <nav aria-label="Views">
+    <a href="#stage" data-v="stage">Contest</a>
+    <a href="#songs" data-v="songs">Song library</a>
+    <a href="#history" data-v="history">History</a>
+  </nav>
+</div></header>
+<main id="view"><div class="wrap" style="padding:40px 16px">Loading the stage…</div></main>
+<dialog id="dlg"><p id="dlg-msg"></p><div class="acts"><button type="button" class="btn gold" id="dlg-ok">OK</button><button type="button" class="btn ghost" id="dlg-no">Cancel</button></div></dialog>
+<dialog id="pick" aria-labelledby="pk-h"><div class="pk-head"><h3 id="pk-h">Choose a song</h3><button type="button" class="x" id="pk-x" aria-label="Close">×</button></div>
+<div class="tools"><input id="pk-q" type="search" placeholder="Search title or artist" aria-label="Search songs" autocomplete="off"><select id="pk-g" aria-label="Genre"></select></div>
+<p class="note muted" id="pk-n" style="margin:0 0 6px"></p><ul class="songs" id="pk-list"></ul></dialog>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+{
+// ---------- Built-in song lists: "Title|Artist" ----------
+const G = `Μήλο μου κόκκινο|Παραδοσιακό|Παραδοσιακό
+Γιαλό γιαλό πηγαίναμε|Παραδοσιακό|Παραδοσιακό
+Τζιβαέρι|Παραδοσιακό|Παραδοσιακό
+Μενεξέδες και ζουμπούλια|Παραδοσιακό|Παραδοσιακό
+Ο Μενούσης|Παραδοσιακό|Παραδοσιακό
+Μαρία Πενταγιώτισσα|Παραδοσιακό|Παραδοσιακό
+Γιάννη μου το μαντήλι σου|Παραδοσιακό|Παραδοσιακό
+Τα ματόκλαδά σου λάμπουν|Παραδοσιακό|Παραδοσιακό
+Ξύπνα περδικομάτα μου|Παραδοσιακό|Παραδοσιακό
+Σαμιώτισσα|Παραδοσιακό|Παραδοσιακό
+Ντιρλαντά|Παραδοσιακό|Παραδοσιακό
+Μισιρλού|Παραδοσιακό|Παραδοσιακό
+Ικαριώτικος|Παραδοσιακό|Παραδοσιακό
+Η ψαροπούλα|Παραδοσιακό|Παραδοσιακό
+Του Κίτσου η μάνα|Παραδοσιακό|Παραδοσιακό
+Καραγκούνα|Παραδοσιακό|Παραδοσιακό
+Έχε γεια Παναγιά|Παραδοσιακό|Παραδοσιακό
+Σαράντα παλικάρια|Παραδοσιακό|Παραδοσιακό
+Κάτω στο γιαλό|Παραδοσιακό|Παραδοσιακό
+Σήκω χόρεψε κουκλί μου|Παραδοσιακό|Παραδοσιακό
+Κανελόριζα|Παραδοσιακό|Παραδοσιακό
+Νεραντζούλα φουντωτή|Παραδοσιακό|Παραδοσιακό
+Κοντούλα λεμονιά|Παραδοσιακό|Παραδοσιακό
+Τράτα μας κουρελού|Παραδοσιακό|Παραδοσιακό
+Μπουρνοβαλιά|Παραδοσιακό|Παραδοσιακό
+Χαρικλάκι|Παραδοσιακό|Παραδοσιακό
+Αραμπάς περνά|Παραδοσιακό|Παραδοσιακό
+Τα παιδιά της Σαμαρίνας|Παραδοσιακό|Παραδοσιακό
+Φραγκοσυριανή|Μάρκος Βαμβακάρης|Ρεμπέτικο
+Συννεφιασμένη Κυριακή|Βασίλης Τσιτσάνης|Ρεμπέτικο
+Μπαξέ τσιφλίκι|Βασίλης Τσιτσάνης|Ρεμπέτικο
+Ό,τι κι αν πω δε σε ξεχνώ|Βασίλης Τσιτσάνης|Ρεμπέτικο
+Ακρογιαλιές δειλινά|Βασίλης Τσιτσάνης|Ρεμπέτικο
+Το μινόρε της αυγής|Σπύρος Περιστέρης|Ρεμπέτικο
+Νύχτωσε χωρίς φεγγάρι|Απόστολος Καλδάρας|Ρεμπέτικο
+Πριν το χάραμα|Οδυσσέας Μοσχονάς|Ρεμπέτικο
+Υπάρχω|Στέλιος Καζαντζίδης|Λαϊκό
+Το ψωμί της ξενιτιάς|Στέλιος Καζαντζίδης|Λαϊκό
+Βρέχει στη φτωχογειτονιά|Γρηγόρης Μπιθικώτσης|Λαϊκό
+Μ' ένα παράπονο|Γρηγόρης Μπιθικώτσης|Λαϊκό
+Σαββατόβραδο στην Καισαριανή|Γρηγόρης Μπιθικώτσης|Λαϊκό
+Μέθυσε απόψε το κορίτσι μου|Γιάννης Πουλόπουλος|Λαϊκό
+Μην κλαις|Σωτηρία Μπέλλου|Λαϊκό
+Ζεϊμπέκικο|Σωτηρία Μπέλλου & Διονύσης Σαββόπουλος|Λαϊκό
+Ρόζα|Δημήτρης Μητροπάνος|Λαϊκό
+Πάμε σαν άλλοτε|Δημήτρης Μητροπάνος|Λαϊκό
+Για να σ' εκδικηθώ|Λάκης Παπαδόπουλος & Δημήτρης Μητροπάνος|Λαϊκό
+Κλείνω κι έρχομαι|Νίκος Πορτοκάλογλου & Δημήτρης Μητροπάνος|Λαϊκό
+Πάρε με απόψε πάρε με|Γλυκερία|Λαϊκό
+Μέχρι να βρούμε ουρανό|Γλυκερία|Λαϊκό
+Η νύχτα μυρίζει γιασεμί|Θέμης Αδαμαντίδης|Λαϊκό
+Με τα φώτα νυσταγμένα (Οι νταλίκες)|Γιώργος Σαρρής|Λαϊκό
+Το δίχτυ|Τάκης Μπίνης|Λαϊκό
+Ο αετός|Νότης Σφακιανάκης|Λαϊκό
+Αν είσαι η αγάπη|Γιάννης Πλούταρχος|Λαϊκό
+Για σένα τα σπάω|Γιώργος Τσαλίκης|Λαϊκό
+Δεν ταιριάζετε σου λέω|Παντελής Παντελίδης|Λαϊκό
+Αν είσαι ένα αστέρι|Νίκος Βέρτης|Λαϊκό
+Μαύρη πέτρα|Στάθης Δρογώσης|Λαϊκό
+Πεθαίνω για σένα|Γιώργος Μαργαρίτης|Λαϊκό
+Άσπρα καράβια|Μιχάλης Βιολάρης|Λαϊκό
+Άρνηση|Μίκης Θεοδωράκης|Έντεχνο
+Στρώσε το στρώμα σου για δυο|Μίκης Θεοδωράκης|Έντεχνο
+Όμορφη πόλη|Μίκης Θεοδωράκης|Έντεχνο
+Το γελαστό παιδί|Μίκης Θεοδωράκης|Έντεχνο
+Το τρένο φεύγει στις οχτώ|Μίκης Θεοδωράκης|Έντεχνο
+Βρέχει φωτιά στη στράτα μου|Μίκης Θεοδωράκης|Έντεχνο
+Ένα το χελιδόνι|Μίκης Θεοδωράκης|Έντεχνο
+Της δικαιοσύνης ήλιε νοητέ|Μίκης Θεοδωράκης|Έντεχνο
+Δραπετσώνα|Μίκης Θεοδωράκης|Έντεχνο
+Τα παιδιά του Πειραιά|Μάνος Χατζιδάκις|Έντεχνο
+Χάρτινο το φεγγαράκι|Μάνος Χατζιδάκις|Έντεχνο
+Αν θυμηθείς τ' όνειρό μου|Μάνος Χατζιδάκις|Έντεχνο
+Κεμάλ|Μάνος Χατζιδάκις|Έντεχνο
+Το βαλς των χαμένων ονείρων|Μάνος Χατζιδάκις|Έντεχνο
+Μες σ' αυτή τη βάρκα|Μάνος Χατζιδάκις|Έντεχνο
+Καλημέρα ήλιε|Μάνος Λοΐζος|Έντεχνο
+Τ' ακορντεόν|Μάνος Λοΐζος|Έντεχνο
+Ο δρόμος|Μάνος Λοΐζος|Έντεχνο
+Ας κρατήσουν οι χοροί|Διονύσης Σαββόπουλος|Έντεχνο
+Μαύρη θάλασσα|Διονύσης Σαββόπουλος|Έντεχνο
+Ολαρία ολαρά|Διονύσης Σαββόπουλος|Έντεχνο
+Πότε θα κάνει ξαστεριά|Νίκος Ξυλούρης|Έντεχνο
+Αγρίμια κι αγριμάκια μου|Νίκος Ξυλούρης|Έντεχνο
+Αυτόν τον κόσμο τον καλό|Νίκος Ξυλούρης|Έντεχνο
+Γεια σου χαρά σου Βενετιά|Νίκος Ξυλούρης|Έντεχνο
+Η μπαλάντα του Ούρι|Γιώργος Νταλάρας|Έντεχνο
+Σε πότισα ροδόσταμο|Γιώργος Νταλάρας|Έντεχνο
+Μια πίστα από φώσφορο|Χάρις Αλεξίου|Έντεχνο
+Υπάρχει λόγος|Χάρις Αλεξίου|Έντεχνο
+Κάνε κάτι να χάσω το τρένο|Χάρις Αλεξίου|Έντεχνο
+Για ένα τανγκό|Χάρις Αλεξίου|Έντεχνο
+Αν πεθάνει μια αγάπη|Χάρις Αλεξίου|Έντεχνο
+Τίποτα δεν πάει χαμένο|Χάρις Αλεξίου|Έντεχνο
+Το παράπονο|Ελευθερία Αρβανιτάκη|Έντεχνο
+Δυνατά|Ελευθερία Αρβανιτάκη|Έντεχνο
+Της καληνύχτας τα φιλιά|Ελευθερία Αρβανιτάκη|Έντεχνο
+Ο τρελός|Μανώλης Μητσιάς|Έντεχνο
+Δυο μικρά γαλάζια άλογα|Γιώργος Ρωμανός|Έντεχνο
+Ο Λύκος|Αρλέτα|Έντεχνο
+Τα ήσυχα βράδια|Αρλέτα|Έντεχνο
+Θεός αν είναι|Άλκηστις Πρωτοψάλτη|Έντεχνο
+Μαμά γερνάω|Τάνια Τσανακλίδου|Έντεχνο
+Αν μ' αγαπάς|Τάνια Τσανακλίδου|Έντεχνο
+Πριγκιπέσσα|Σωκράτης Μάλαμας|Έντεχνο
+Σε θέλω|Βαγγέλης Γερμανός|Έντεχνο
+Ο κηπουρός|Βαγγέλης Γερμανός|Έντεχνο
+Ανοιξιάτικη βροχούλα|Βαγγέλης Γερμανός|Έντεχνο
+Μάσκες|Βαγγέλης Γερμανός|Έντεχνο
+Ανθρωπάκι|Χάρης & Πάνος Κατσιμίχας|Έντεχνο
+Σαντορίνη|Χάρης & Πάνος Κατσιμίχας|Έντεχνο
+Αύγουστος|Νίκος Παπάζογλου|Έντεχνο
+Λεμόνι στην πορτοκαλιά|Νίκος Παπάζογλου|Έντεχνο
+Σαν τραγουδάκι|Μίλτος Πασχαλίδης|Έντεχνο
+Αστεράκι|Διονύσης Τσακνής|Έντεχνο
+Σ' αγαπώ|Έλλη Πασπαλά|Έντεχνο
+Εκείνη|Φοίβος Δεληβοριάς|Έντεχνο
+Μάνα μου Ελλάς|Νίκος Δημητράτος|Έντεχνο
+Αν σ' αρνηθώ αγάπη μου|Κώστας Χατζής|Έντεχνο
+Αυτή η νύχτα μένει|Δήμητρα Παπίου|Έντεχνο
+Βραχνός προφήτης|Θανάσης Παπακωνσταντίνου|Έντεχνο
+Ανδρομέδα|Θανάσης Παπακωνσταντίνου|Έντεχνο
+Δε χωράς πουθενά|Τρύπες|Ροκ
+Αμνησία|Τρύπες|Ροκ
+Καινούρια ζάλη|Τρύπες|Ροκ
+Ο Μπάμπης ο φλου|Παύλος Σιδηρόπουλος|Ροκ
+Κάποτε θα 'ρθουν|Παύλος Σιδηρόπουλος|Ροκ
+Στέλλα|Βασίλης Παπακωνσταντίνου|Ροκ
+Κι αν είμαι ροκ|Βασίλης Παπακωνσταντίνου|Ροκ
+Να χαθώ στα βήματά σου|Πυξ Λαξ|Ροκ
+Τρένο φάντασμα|Ξύλινα Σπαθιά|Ροκ
+Φωτιά στο λιμάνι|Ξύλινα Σπαθιά|Ροκ
+Σιωπή|Ξύλινα Σπαθιά|Ροκ
+Ψέματα|Φατμέ|Ροκ
+Γείτονες|Τερμίτες|Ροκ
+Πόσο σε θέλω|Τερμίτες|Ροκ
+Όταν χαράζει|Γιάννης Αγγελάκας|Ροκ
+Σιγά μην κλάψω|Επισκέπτες & Γιάννης Αγγελάκας|Ροκ
+Φλασάκι|Λαυρέντης Μαχαιρίτσας|Ροκ
+Καλοκαιρινά ραντεβού|Δυτικές Συνοικίες|Ροκ
+Ο αδιάφορος|Active Member|Hip hop
+Δώδεκα|Άννα Βίσση|Ποπ
+Ψυχεδέλεια|Άννα Βίσση|Ποπ
+Call Me|Άννα Βίσση|Ποπ
+Αγάπη υπερβολική|Άννα Βίσση|Ποπ
+Κραυγή|Άννα Βίσση|Ποπ
+Χωρίς το μωρό μου|Άννα Βίσση|Ποπ
+Γεια|Δέσποινα Βανδή|Ποπ
+Κι αν σ' αγαπώ|Δέσποινα Βανδή|Ποπ
+Come Along Now|Δέσποινα Βανδή|Ποπ
+Στα 'δωσα όλα|Δέσποινα Βανδή|Ποπ
+Mambo!|Έλενα Παπαρίζου|Ποπ
+Γυρίζω τους δρόμους|Έλενα Παπαρίζου|Ποπ
+Αντίθετα|Έλενα Παπαρίζου|Ποπ
+Αναπάντητες κλήσεις|Έλενα Παπαρίζου|Ποπ
+Όπα όπα|Antique|Ποπ
+Ένα λεπτό|Μιχάλης Χατζηγιάννης|Ποπ
+Παραδίνομαι|Μιχάλης Χατζηγιάννης|Ποπ
+Caramela|Ελένη Φουρέιρα|Ποπ
+Μάντισσα|Μαρίνα Σάττι|Ποπ
+Koukla|Μαρίνα Σάττι|Ποπ
+Μαρία με τα κίτρινα|Πασχάλης|Ποπ
+Τόσα καλοκαίρια|Δάκης|Ποπ
+Λατέρνα|Στέφανος Κορκολής|Ποπ
+Θέλω να με κρατάς|Ηρώ|Ποπ
+Ζήτα μου ό,τι θες|Άλκηστις Πρωτοψάλτη|Ποπ
+Μην της το πεις|Κώστας Τουρνάς|Ποπ
+Αγάπη του καλοκαιριού|Ζιγκ Ζαγκ|Ποπ
+Everything|Άννα Βίσση|Eurovision
+Shake It|Σάκης Ρουβάς|Eurovision
+This Is Our Night|Σάκης Ρουβάς|Eurovision
+My Number One|Έλενα Παπαρίζου|Eurovision
+(I Would) Die for You|Antique|Eurovision
+Fuego|Ελένη Φουρέιρα|Eurovision
+Zari|Μαρίνα Σάττι|Eurovision
+La La Love|Ήβη Αδάμου|Eurovision
+Secret Combination|Καλομοίρα|Eurovision
+Yassou Maria|Σαρμπέλ|Eurovision
+Opa|Γιώργος Αλκαίος|Eurovision
+Watch My Dance|Λούκας Γιώρκας & Stereo Mike|Eurovision
+Aphrodisiac|Ελευθερία Ελευθερίου|Eurovision
+Alcohol Is Free|Koza Mostra & Αγάθωνας|Eurovision
+Rise Up|Freaky Fortune feat. RiskyKidd|Eurovision
+One Last Breath|Μαρία Έλενα Κυριάκου|Eurovision
+Utopian Land|Argo|Eurovision
+This Is Love|Demy|Eurovision
+Better Love|Katerine Duska|Eurovision
+Last Dance|Stefania|Eurovision
+Die Together|Amanda Georgiadi Tenfjord|Eurovision
+What They Say|Victor Vernicos|Eurovision
+Asteromata|Klavdia|Eurovision
+S.A.G.A.P.O.|Μιχάλης Ρακιντζής|Eurovision
+Never Let You Go|Mando|Eurovision
+Ελλάδα, χώρα του φωτός|Καίτη Γαρμπή|Eurovision
+Replay|Tamta|Eurovision
+El Diablo|Έλενα Τσαγκρινού|Eurovision
+Ela|Andromache|Eurovision
+Κρασί, θάλασσα και τ' αγόρι μου|Μαρινέλλα|Eurovision
+Charlie Chaplin|Τάνια Τσανακλίδου|Eurovision
+Η πιο μεγάλη ώρα είναι τώρα|Δήμητρα Γαλάνη|Έντεχνο`.split('\n');
+
+const E = [];
+
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const rand = n => Math.floor(Math.random() * n);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const mk = l => s => { const [t, a = '', g = ''] = s.split('|'); return { id: l + ':' + t.trim() + '|' + a.trim(), t: t.trim(), a: a.trim(), l, g: g.trim() || (l === 'en' ? 'English' : 'Άλλο') }; };
+const BASE = [...G.map(mk('el')), ...E.map(mk('en'))];
+const GENRES = [...new Set(G.map(s => s.split('|')[2]))];
+const tagOf = s => s.g || 'Άλλο';
+const LANG = { el: 'Greek', en: 'English', mix: 'Greek + English' };
+const MODE = { sum: 'Sum of all rounds', best: 'Best single score' };
+const yt = s => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(`${s.t} ${s.a} karaoke`);
+const KEY = 'songRoulette.v1';
+const fresh = () => ({ roster: [], contest: null, history: [], custom: [], hidden: [], setup: { name: '', lang: 'mix', mode: 'sum', prize: '', skip: [] }, songQ: '', songL: 'all' });
+let S = fresh(), view = 'stage';
+
+const loadLocal = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const library = () => { const h = new Set(S.hidden); return BASE.filter(s => !h.has(s.id)).concat(S.custom).filter(s => s.l === 'el'); };
+
+// ---------- dialog ----------
+const ask = (msg, ok = 'OK') => new Promise(res => {
+  const d = $('#dlg'); $('#dlg-msg').textContent = msg; $('#dlg-ok').textContent = ok;
+  let done = false; const end = v => { if (done) return; done = true; if (d.open) d.close(); res(v); };
+  $('#dlg-ok').onclick = () => end(true); $('#dlg-no').onclick = () => end(false); d.oncancel = () => end(false);
+  try { d.showModal(); } catch (e) { end(true); }
+});
+
+// ---------- contest logic ----------
+const C = () => S.contest;
+const curRound = c => c.rounds[c.rounds.length - 1];
+const pname = (c, id) => c.players.find(p => p.id === id)?.name ?? 'Guest';
+const pool = c => { const used = new Set(c.used); const skip = c.skip || []; return library().filter(s => !(s.l === 'el' && skip.includes(s.g || 'Άλλο')) && !used.has(s.id)); };
+
+function standings(c) {
+  return c.players.map(p => {
+    const scores = c.rounds.map(r => r.perfs.find(x => x.pid === p.id)?.score ?? null);
+    const vals = scores.filter(v => v != null);
+    const sum = vals.reduce((a, b) => a + b, 0), best = vals.length ? Math.max(...vals) : 0;
+    return { ...p, scores, sum, best, value: c.mode === 'sum' ? sum : best, tie: c.mode === 'sum' ? best : sum };
+  }).sort((a, b) => b.value - a.value || b.tie - a.tie);
+}
+const winners = st => st.length && st[0].value > 0 ? st.filter(p => p.value === st[0].value && p.tie === st[0].tie) : [];
+
+function startContest() {
+  const s = S.setup;
+  S.contest = { id: uid(), name: s.name.trim() || 'Karaoke night', lang: 'el', mode: s.mode, prize: s.prize.trim(), skip: [...(s.skip || [])],
+    players: S.roster.map(p => ({ ...p })), rounds: [{ perfs: [] }], used: [], finished: false, created: Date.now() };
+  save(); render();
+}
+
+function draw() {
+  const c = C(), r = curRound(c), p = pool(c);
+  r.perfs = shuffle(c.players).map(pl => {
+    if (!p.length) return null;
+    const s = p.splice(rand(p.length), 1)[0];
+    c.used.push(s.id);
+    return { pid: pl.id, song: s, score: null };
+  }).filter(Boolean);
+  save(); render(); flicker();
+}
+
+function reroll(i) {
+  const c = C(), r = curRound(c), perf = r.perfs[i], p = pool(c);
+  if (!p.length) { ask('No unused songs left for this contest. Add more in the song library.'); return; }
+  const s = p[rand(p.length)];
+  c.used = c.used.filter(id => id !== perf.song.id); c.used.push(s.id);
+  perf.song = s; save(); render(); flicker(i);
+}
+
+function flicker(i) {
+  if (calm) return;
+  const els = [...document.querySelectorAll(i == null ? '[data-flick]' : `[data-flick="${i}"]`)]; if (!els.length) return;
+  const titles = library().map(s => s.t), finals = els.map(e => e.textContent);
+  const t = setInterval(() => els.forEach(e => e.textContent = titles[rand(titles.length)]), 60);
+  setTimeout(() => { clearInterval(t); els.forEach((e, i) => e.textContent = finals[i]); }, 1200);
+}
+
+function finish() {
+  const c = C();
+  if (!curRound(c).perfs.length && c.rounds.length > 1) c.rounds.pop();
+  c.finished = true; c.ended = Date.now();
+  S.history = S.history.filter(h => h.id !== c.id);
+  S.history.unshift(JSON.parse(JSON.stringify(c)));
+  save(); render(); confetti();
+}
+
+// ---------- shared pieces ----------
+const scoreBtns = (i, v, who) => `<div class="scores" role="group" aria-label="Score for ${esc(who)}">${
+  Array.from({ length: 10 }, (_, k) => k + 1).map(n => `<button class="sc ${v === n ? 'on' : ''}" data-act="rate" data-i="${i}" data-v="${n}" aria-pressed="${v === n}">${n}</button>`).join('')}</div>`;
+
+const wheelSVG = () => {
+  const cols = ['#ffc21a', '#ffffff', '#7d0a1d', '#ffc21a', '#ffffff', '#1a0509'], n = 12;
+  const seg = Array.from({ length: n }, (_, i) => {
+    const a0 = i / n * 2 * Math.PI, a1 = (i + 1) / n * 2 * Math.PI, R = 130;
+    const p = (a) => `${150 + R * Math.sin(a)},${150 - R * Math.cos(a)}`;
+    return `<path d="M150,150 L${p(a0)} A${R},${R} 0 0 1 ${p(a1)} Z" fill="${cols[i % cols.length]}"/>`;
+  }).join('');
+  return `<svg class="wheel" id="wheel" viewBox="0 0 300 300" role="img" aria-label="Song roulette wheel">
+    <circle cx="150" cy="150" r="142" fill="#1a0509"/><g>${seg}
+    <circle cx="150" cy="150" r="34" fill="#1a0509"/><circle cx="150" cy="150" r="20" fill="#ffc21a"/>
+    <text x="150" y="156" text-anchor="middle" font-family="Bungee" font-size="16" fill="#1a0509">♪</text></g>
+    <path d="M150 2 l14 26 h-28z" fill="#ffc21a" stroke="#1a0509" stroke-width="3"/></svg>`;
+};
+
+const trophySVG = `<svg class="trophy" viewBox="0 0 240 240" role="img" aria-label="Trophy">
+  <ellipse cx="120" cy="222" rx="70" ry="10" fill="rgba(0,0,0,.25)"/>
+  <rect x="70" y="190" width="100" height="26" rx="6" fill="#1a0509"/><rect x="88" y="174" width="64" height="20" rx="4" fill="#e0a800"/>
+  <rect x="108" y="140" width="24" height="38" fill="#ffc21a"/>
+  <path d="M60 40 h120 v40 a60 60 0 0 1 -120 0z" fill="#ffc21a"/>
+  <path d="M60 52 h-24 a8 8 0 0 0 -8 8 c0 26 18 44 40 46" fill="none" stroke="#ffc21a" stroke-width="10"/>
+  <path d="M180 52 h24 a8 8 0 0 1 8 8 c0 26 -18 44 -40 46" fill="none" stroke="#ffc21a" stroke-width="10"/>
+  <path d="M86 52 v28 a34 34 0 0 0 20 30" fill="none" stroke="#fff3c4" stroke-width="7" stroke-linecap="round"/>
+  <text x="120" y="96" text-anchor="middle" font-family="Bungee" font-size="34" fill="#7d0a1d">1</text></svg>`;
+
+function standHTML(c, toggle = true) {
+  const st = standings(c), max = Math.max(1, ...st.map(p => p.value)), w = new Set(winners(st).map(p => p.id));
+  return `<section aria-labelledby="st-h"><h3 id="st-h">Standings</h3>
+    ${toggle ? `<div class="seg" role="group" aria-label="How the result is counted">
+      <button data-act="mode" data-v="sum" aria-pressed="${c.mode === 'sum'}">Sum of rounds</button>
+      <button data-act="mode" data-v="best" aria-pressed="${c.mode === 'best'}">Best score</button></div>` : `<span class="tag">${MODE[c.mode]}</span>`}
+    <ol class="stand">${st.map((p, i) => `<li class="row ${w.has(p.id) ? 'lead' : ''}"><span class="pos">${i + 1}</span>
+      <div><strong>${esc(p.name)}</strong><div class="bar"><i style="width:${p.value / max * 100}%"></i></div>
+      <small>${p.scores.map((s, k) => `Round ${k + 1}: ${s ?? '–'}`).join(' · ')}</small></div>
+      <span class="pts">${p.value}</span></li>`).join('')}</ol>
+    <p class="note muted">Ties are broken by ${c.mode === 'sum' ? 'best single score' : 'total of all rounds'}.</p></section>`;
+}
+
+// ---------- views ----------
+function stageView() {
+  const c = C();
+  if (!c) return setupView();
+  if (c.finished) return winnerView(c);
+  const r = curRound(c), n = c.rounds.length, left = pool(c).length;
+  const head = `<div class="wrap head"><h2>${esc(c.name)}</h2><span class="tag">${MODE[c.mode]}</span>
+    ${c.prize ? `<span class="tag">Prize: ${esc(c.prize)}</span>` : ''}<button class="btn ghost sm" data-act="finish">End contest now</button></div>`;
+
+  if (!r.perfs.length) {
+    return `<section class="band"><div class="wrap stagegrid">
+      <div><p class="kicker">Round ${n} · ${left} unused songs ready</p><h1 class="big">Spin for songs</h1>
+      <p>Every singer gets a random song that hasn't been sung in this contest yet. Singing order is shuffled too.</p>
+      <ul class="chips" aria-label="Singers in this round">${c.players.map(p => `<li>${esc(p.name)}<button data-act="rmcp" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join('')}</ul>
+      <form id="f-cplayer" class="inline" style="margin:14px 0 20px;max-width:420px"><input id="cp-name" placeholder="Add a late singer" aria-label="Singer name" autocomplete="off"><button class="btn light">Add</button></form>
+      <button class="btn gold xl" data-act="spin" ${c.players.length && left ? '' : 'disabled'}>Spin the roulette</button>
+      ${left < c.players.length ? `<p class="note">Only ${left} unused songs left: add more in the song library.</p>` : ''}</div>
+      <div>${wheelSVG()}</div></div></section>${head}
+      <div class="wrap cols"><div>${n > 1 ? roundsHTML(c) : '<p class="muted">Scores appear here once the first singer is rated.</p>'}</div><div>${n > 1 ? standHTML(c) : ''}</div></div>`;
+  }
+
+  const nowI = r.perfs.findIndex(p => p.score == null), done = nowI < 0;
+  let band;
+  if (done) {
+    const w = winners(standings(c));
+    band = `<div class="wrap"><p class="kicker">Round ${n} complete</p><h1 class="big">${w.length ? esc(w.map(p => p.name).join(' & ')) + (w.length > 1 ? ' are tied in the lead' : ' leads') : 'Round complete'}</h1>
+      <p>Go for another round with new random songs, or stop here and give the prize to the winner.</p>
+      <div class="acts" style="margin-top:18px"><button class="btn gold xl" data-act="next">Another round</button><button class="btn light xl" data-act="finish">Finish and crown the winner</button></div>
+      <p class="note">${left} songs left that nobody has sung in this contest.</p></div>`;
+  } else {
+    const p = r.perfs[nowI], who = pname(c, p.pid), nx = r.perfs.slice(nowI + 1).find(x => x.score == null);
+    band = `<div class="wrap stagegrid"><div><p class="kicker">Round ${n} · Singer ${nowI + 1} of ${r.perfs.length} · Now singing</p>
+      <h1 class="big">${esc(who)}</h1><p class="song-big" data-flick="${nowI}">${esc(p.song.t)}</p><p style="margin:0">${esc(p.song.a)} · ${tagOf(p.song)}</p>
+      <div class="acts" style="margin:16px 0"><a class="btn gold" href="${yt(p.song)}" target="_blank" rel="noopener">Find the karaoke video ↗</a>
+      <button class="btn ghost" data-act="reroll" data-i="${nowI}">Different song</button>
+      <button class="btn ghost" data-act="pick" data-i="${nowI}">Choose song</button></div>
+      ${nx ? `<p class="note">Up next: ${esc(pname(c, nx.pid))} with “${esc(nx.song.t)}”</p>` : ''}</div>
+      <div class="card"><h3 style="margin:0 0 4px">Rate ${esc(who)}</h3><p class="muted" style="margin:0 0 12px">Tap a score from 1 to 10.</p>${scoreBtns(nowI, p.score, who)}</div></div>`;
+  }
+  return `<section class="band">${band}</section>${head}
+    <div class="wrap cols"><section aria-labelledby="lu-h"><h3 id="lu-h">Round ${n} lineup</h3><ol class="perfs">${r.perfs.map((p, i) => {
+      const who = pname(c, p.pid);
+      return `<li class="perf ${i === nowI ? 'now' : ''} ${p.score != null ? 'done' : ''}"><span class="ord">${i + 1}</span>
+        <b>${esc(who)}</b><span class="song" data-flick="${i}">${esc(p.song.t)}</span><small>${esc(p.song.a)} · ${tagOf(p.song)}</small>
+        <div class="acts"><a href="${yt(p.song)}" target="_blank" rel="noopener">Karaoke video ↗</a>${p.score == null ? `<button class="btn ghost sm" data-act="reroll" data-i="${i}">Different song</button><button class="btn ghost sm" data-act="pick" data-i="${i}">Choose song</button>` : ''}</div>
+        ${scoreBtns(i, p.score, who)}</li>`; }).join('')}</ol>
+      ${n > 1 ? roundsHTML(c, true) : ''}</section><div>${standHTML(c)}</div></div>`;
+}
+
+function roundsHTML(c, skipLast) {
+  const rs = c.rounds.map((r, i) => ({ r, i })).filter(({ r, i }) => r.perfs.length && !(skipLast && i === c.rounds.length - 1));
+  if (!rs.length) return '';
+  return `<h3>Songs sung so far</h3><div class="scroll"><table><thead><tr><th>Round</th><th>Singer</th><th>Song</th><th>Score</th></tr></thead><tbody>${
+    rs.flatMap(({ r, i }) => r.perfs.map(p => `<tr><td>${i + 1}</td><td>${esc(pname(c, p.pid))}</td><td>${esc(p.song.t)} <span class="muted">· ${esc(p.song.a)}</span></td><td>${p.score ?? '–'}</td></tr>`)).join('')}</tbody></table></div>`;
+}
+
+function setupView() {
+  const s = S.setup, ok = S.roster.length >= 2;
+  return `<section class="band"><div class="wrap stagegrid">
+    <div class="card"><h1 style="font-size:32px">Set up the contest</h1>
+      <label for="c-name">Contest name</label><input id="c-name" data-bind="name" value="${esc(s.name)}" placeholder="Karaoke night" autocomplete="off">
+      <label for="p-name">Singers</label>
+      <form id="f-player" class="inline"><input id="p-name" placeholder="Type a name and press Add" autocomplete="off"><button class="btn">Add</button></form>
+      <ul class="chips" aria-label="Singers">${S.roster.map(p => `<li>${esc(p.name)}<button data-act="rmp" data-id="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></li>`).join('') || '<li class="muted" style="padding:8px 14px">No singers yet</li>'}</ul>
+      ${`<label>Genres in the roulette</label><div class="seg">${allGenres().map((g, k) => `<label><input type="checkbox" id="g-${k}" data-genre="${esc(g)}" ${(s.skip || []).includes(g) ? '' : 'checked'}>${esc(g)}</label>`).join('')}</div>`}
+      <label>If there are several rounds, the result is</label><div class="seg">${['sum', 'best'].map(m => `<label><input type="radio" name="mode" id="mode-${m}" value="${m}" data-bind="mode" ${s.mode === m ? 'checked' : ''}>${MODE[m]}</label>`).join('')}</div>
+      <label for="c-prize">Prize for the winner</label><input id="c-prize" data-bind="prize" value="${esc(s.prize)}" placeholder="e.g. a bottle of wine" autocomplete="off">
+      <div style="margin-top:20px"><button class="btn gold xl" data-act="start" ${ok ? '' : 'disabled'}>Start the contest</button>
+      ${ok ? '' : '<p class="note muted">Add at least two singers to start.</p>'}</div></div>
+    <div><p class="kicker">Karaoke party</p><h1 class="big">Who takes the mic tonight?</h1>
+      <p>Random singer and song pairings from ${library().length} popular Greek songs across ${allGenres().length} genres. No song comes up twice in the same contest.</p>${wheelSVG()}</div>
+  </div></section>`;
+}
+
+function winnerView(c) {
+  const st = standings(c), w = winners(st);
+  return `<section class="band"><div class="wrap win">${trophySVG}
+    <p class="kicker" style="margin-top:12px">${esc(c.name)} · ${w.length > 1 ? 'Winners' : 'Winner'}</p>
+    <h1 class="big">${w.length ? esc(w.map(p => p.name).join(' & ')) : 'No scores yet'}</h1>
+    ${w.length ? `<p style="font-size:20px;margin:6px 0 0">${w[0].value} points · ${MODE[c.mode].toLowerCase()}</p>` : ''}
+    <div class="card"><label for="w-prize" style="margin-top:0">Prize${w.length ? ` for ${esc(w.map(p => p.name).join(' & '))}` : ''}</label>
+      <input id="w-prize" value="${esc(c.prize)}" placeholder="What do they win?" autocomplete="off"></div>
+    <div class="acts" style="justify-content:center;margin-top:20px"><button class="btn gold xl" data-act="new">Start a new contest</button><button class="btn light xl" data-act="reopen">One more round</button></div>
+  </div></section>
+  <div class="wrap cols"><div>${roundsHTML(c)}</div><div>${standHTML(c, false)}</div></div>`;
+}
+
+function songsView() {
+  const lib = library(), el = lib.filter(s => s.l === 'el').length;
+  return `<section class="band slim"><div class="wrap"><h1 class="big">Song library</h1>
+    <p style="margin:6px 0 0">${lib.length} Greek songs in ${allGenres().length} genres. The roulette picks from these.</p></div></section>
+    <div class="wrap cols"><section>
+      <div class="tools"><input id="sq" type="search" placeholder="Search title or artist" aria-label="Search songs" value="${esc(S.songQ)}">
+      <select id="sl" aria-label="Language or genre">${[['all', 'All genres'], ...allGenres().map(g => ['g:' + g, g])].map(([v, n]) => `<option value="${esc(v)}" ${S.songL === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <div id="song-list"></div></section>
+    <aside><h3>Add a song</h3><form id="f-add"><label for="a-t">Title</label><input id="a-t" required autocomplete="off">
+      <label for="a-a">Artist</label><input id="a-a" autocomplete="off">
+      <label for="a-g">Genre</label><select id="a-g">${allGenres().map(g => `<option>${esc(g)}</option>`).join('')}</select>
+      <button class="btn" style="margin-top:14px">Add song</button></form>
+      <h3>Add many at once</h3><form id="f-bulk"><label for="b-t">One song per line, as Title - Artist</label>
+      <textarea id="b-t" placeholder="Σ' αγαπώ - Artist name&#10;Song title - Artist"></textarea>
+      <label for="b-g">Genre</label><select id="b-g">${allGenres().map(g => `<option>${esc(g)}</option>`).join('')}</select>
+      <button class="btn" style="margin-top:14px">Add all</button></form>
+      ${S.hidden.length ? `<h3>Removed songs</h3><button class="btn ghost" data-act="restore">Restore ${S.hidden.length} removed built-in songs</button>` : ''}
+    </aside></div>`;
+}
+
+function drawSongs() {
+  const box = $('#song-list'); if (!box) return;
+  const q = S.songQ.trim().toLowerCase();
+  const L = S.songL, rows = library().filter(s => (L === 'all' || s.l === L || (s.l === 'el' && L === 'g:' + (s.g || 'Άλλο'))) && (!q || (s.t + ' ' + s.a).toLowerCase().includes(q)));
+  box.innerHTML = rows.length ? `<p class="muted note">${rows.length} shown</p><ul class="songs">${rows.map(s => `<li><div><strong>${esc(s.t)}</strong><span>${esc(s.a)}</span></div>
+    <span class="lang">${s.l === 'el' ? esc(s.g || 'Άλλο') : 'EN'}</span><button class="x" data-act="rmsong" data-id="${esc(s.id)}" aria-label="Remove ${esc(s.t)}">×</button></li>`).join('')}</ul>` : '<div class="empty">No songs match.</div>';
+}
+
+function historyView() {
+  return `<section class="band slim"><div class="wrap"><h1 class="big">Past contests</h1><p style="margin:6px 0 0">Winners and prizes from earlier rounds of the party.</p>
+    ${S.history.length ? `<button class="btn ghost danger" style="margin-top:14px" data-act="rmallhist">Delete all ${S.history.length} contest${S.history.length > 1 ? 's' : ''}</button>` : ''}</div></section>
+  <div class="wrap">${S.history.length ? `<ul class="hist">${S.history.map(h => {
+    const st = standings(h), w = winners(st);
+    return `<li><div class="hist-top"><div><h3>${esc(h.name)}</h3><p class="muted" style="margin:0">${new Date(h.ended || h.created).toLocaleString()} · ${h.rounds.length} round${h.rounds.length > 1 ? 's' : ''} · ${MODE[h.mode]}</p></div>
+      <button class="btn ghost sm danger" data-act="rmhist" data-id="${h.id}" aria-label="Delete ${esc(h.name)}">Delete</button></div>
+      <p style="margin:8px 0">Winner: <strong>${w.length ? esc(w.map(p => p.name).join(' & ')) : '—'}</strong>${w.length ? ` with ${w[0].value} points` : ''}${h.prize ? ` · Prize: ${esc(h.prize)}` : ''}</p>
+      <details><summary>Full results</summary>${standHTML(h, false)}${roundsHTML(h)}</details></li>`; }).join('')}</ul>` : '<div class="empty" style="margin:24px 0">No finished contests yet.</div>'}</div>`;
+}
+
+const VIEWS = { stage: stageView, songs: songsView, history: historyView };
+function render() {
+  $('#view').innerHTML = VIEWS[view]();
+  document.querySelectorAll('nav a').forEach(a => a.dataset.v === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (view === 'songs') drawSongs();
+}
+function route() { const h = location.hash.slice(1); view = VIEWS[h] ? h : 'stage'; render(); }
+
+// ---------- events ----------
+let pickI = null;
+function openPick(i) {
+  const c = C(), p = curRound(c).perfs[i]; if (!p) return; pickI = i;
+  $('#pk-h').textContent = `Choose a song for ${pname(c, p.pid)}`; $('#pk-q').value = '';
+  $('#pk-g').innerHTML = [['all', 'All genres'], ...allGenres().map(g => [g, g])].map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('');
+  drawPick(); try { $('#pick').showModal(); } catch (e) {} $('#pk-q').focus();
+}
+function drawPick() {
+  const c = C(); if (!c) return;
+  const used = new Set(c.used), q = $('#pk-q').value.trim().toLowerCase(), g = $('#pk-g').value;
+  const rows = library().filter(s => !used.has(s.id) && (g === 'all' || (s.g || 'Άλλο') === g) && (!q || (s.t + ' ' + s.a).toLowerCase().includes(q)));
+  $('#pk-n').textContent = `${rows.length} songs not yet sung in this contest`;
+  $('#pk-list').innerHTML = rows.map(s => `<li><div><strong>${esc(s.t)}</strong><span>${esc(s.a)}</span></div><span class="lang">${esc(s.g || 'Άλλο')}</span>
+    <button class="btn sm" data-act="pickset" data-id="${esc(s.id)}">Choose</button></li>`).join('') || '<li class="muted">No unused songs match.</li>';
+}
+const acts = {
+  pick: b => openPick(+b.dataset.i),
+  pickset: b => {
+    const c = C(), perf = c && curRound(c).perfs[pickI], s = library().find(x => x.id === b.dataset.id);
+    $('#pick').close(); if (!perf || !s) return;
+    c.used = c.used.filter(id => id !== perf.song.id); c.used.push(s.id); perf.song = s; save(); render();
+  },
+  start: startContest,
+  rmp: b => { S.roster = S.roster.filter(p => p.id !== b.dataset.id); save(); render(); },
+  rmcp: async b => { const c = C(), p = c.players.find(x => x.id === b.dataset.id); if (await ask(`Remove ${p.name} from this contest? Their scores will be dropped.`, 'Remove')) { c.players = c.players.filter(x => x.id !== p.id); save(); render(); } },
+  spin: () => { const w = $('#wheel'); if (w && !calm) { w.classList.add('go'); setTimeout(draw, 900); } else draw(); },
+  reroll: b => reroll(+b.dataset.i),
+  rate: b => { curRound(C()).perfs[+b.dataset.i].score = +b.dataset.v; save(); render(); },
+  mode: b => { C().mode = b.dataset.v; save(); render(); },
+  next: () => { C().rounds.push({ perfs: [] }); save(); render(); },
+  finish: async () => { if (await ask('Finish the contest and crown the winner?', 'Finish')) finish(); },
+  reopen: () => { const c = C(); c.finished = false; S.history = S.history.filter(h => h.id !== c.id); c.rounds.push({ perfs: [] }); save(); render(); },
+  new: () => { S.contest = null; save(); render(); },
+  rmsong: b => { const id = b.dataset.id; if (S.custom.some(s => s.id === id)) S.custom = S.custom.filter(s => s.id !== id); else S.hidden.push(id); save(); render(); },
+  restore: () => { S.hidden = []; save(); render(); },
+  rmallhist: async () => { const n = S.history.length; if (await ask(`Delete all ${n} past contest${n > 1 ? 's' : ''}? This can't be undone.`, 'Delete all')) { S.history = []; save(); render(); } },
+  rmhist: async b => { const h = S.history.find(x => x.id === b.dataset.id); if (h && await ask(`Delete "${h.name}" from history? This can't be undone.`, 'Delete')) { S.history = S.history.filter(h => h.id !== b.dataset.id); save(); render(); } },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) acts[b.dataset.act]?.(b); });
+
+const addSong = (t, a, l, g = 'Άλλο') => { t = t.trim(); a = a.trim(); if (!t) return false; const id = l + ':' + t + '|' + a;
+  if (library().some(s => s.id === id)) return false; S.hidden = S.hidden.filter(h => h !== id);
+  if (!BASE.some(s => s.id === id)) S.custom.push({ id, t, a, l, g }); return true; };
+const allGenres = () => [...new Set([...GENRES, ...library().filter(s => s.l === 'el').map(s => s.g || 'Άλλο')])];
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target.id;
+  if (f === 'f-player' || f === 'f-cplayer') {
+    const inp = $(f === 'f-player' ? '#p-name' : '#cp-name'), name = inp.value.trim(); if (!name) return;
+    const p = { id: uid(), name };
+    if (f === 'f-cplayer') { C().players.push(p); if (!S.roster.some(r => r.name === name)) S.roster.push({ ...p }); }
+    else S.roster.push(p);
+    save(); render(); $(f === 'f-player' ? '#p-name' : '#cp-name')?.focus();
+  }
+  if (f === 'f-add') { if (addSong($('#a-t').value, $('#a-a').value, 'el', $('#a-g').value)) { save(); render(); } else ask('That song is already in the library.'); }
+  if (f === 'f-bulk') {
+    const l = 'el', g = $('#b-g').value; let n = 0;
+    $('#b-t').value.split('\n').forEach(line => { const [t, a = ''] = line.split(/\s+[-–—|]\s+|\|/); if (t && addSong(t, a, l, g)) n++; });
+    save(); render(); ask(`Added ${n} song${n === 1 ? '' : 's'}.`);
+  }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.genre) { const g = t.dataset.genre, sk = S.setup.skip = (S.setup.skip || []).filter(x => x !== g); if (!t.checked) sk.push(g); save(); }
+  if (t.dataset.bind) { S.setup[t.dataset.bind] = t.value; save(); if (t.type === 'radio') render(); }
+  if (t.id === 'pk-q') drawPick();
+  if (t.id === 'sq') { S.songQ = t.value; save(); drawSongs(); }
+  if (t.id === 'w-prize') { const c = C(); c.prize = t.value; const h = S.history.find(x => x.id === c.id); if (h) h.prize = t.value; save(); }
+});
+document.addEventListener('change', e => { if (e.target.id === 'pk-g') drawPick(); if (e.target.id === 'sl') { S.songL = e.target.value; save(); drawSongs(); } });
+addEventListener('hashchange', route);
+$('#pk-x').onclick = () => $('#pick').close();
+addEventListener('claude:export', e => e.detail.setRows('#song-list', library().map(s => ({ Title: s.t, Artist: s.a, Language: LANG[s.l] }))));
+
+// ---------- confetti ----------
+function confetti() {
+  if (calm) return;
+  const cv = $('#confetti'), x = cv.getContext('2d'), W = cv.width = innerWidth, H = cv.height = innerHeight;
+  const cols = ['#ffc21a', '#c8102e', '#ffffff', '#ff7a90'];
+  const ps = Array.from({ length: 160 }, () => ({ x: Math.random() * W, y: -20 - Math.random() * H * .5, vx: (Math.random() - .5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6, s: 4 + Math.random() * 6, c: cols[rand(4)] }));
+  const t0 = performance.now();
+  (function f(t) {
+    x.clearRect(0, 0, W, H);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.r += .1; x.save(); x.translate(p.x, p.y); x.rotate(p.r); x.fillStyle = p.c; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); });
+    if (t - t0 < 4000) requestAnimationFrame(f); else x.clearRect(0, 0, W, H);
+  })(t0);
+}
+
+// ---------- boot ----------
+const boot = d => { S = Object.assign(fresh(), loadLocal() || {}, d && d.setup ? d : {}); route(); };
+window.claude?.hot?.snapshot?.(() => S);
+window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
